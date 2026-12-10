@@ -198,6 +198,18 @@ class Oci8SchemaGrammarTest extends TestCase
         $blueprint->toSql();
     }
 
+    public function test_full_text_index_names_a_long_preference_within_30_characters(): void
+    {
+        $blueprint = new Blueprint($this->getConnection(), 'articles');
+        $blueprint->fullText(['title', 'body'], 'articles_text_search');
+        $preference = OraclePreferences::preferenceName('articles_text_search');
+
+        $sql = $blueprint->toSql()[0];
+
+        $this->assertSame(30, strlen($preference));
+        $this->assertSame(2, substr_count($sql, "datastore {$preference} sync(on commit)"));
+    }
+
     public function test_restrict_and_no_action_on_delete_compile_to_oracle_default(): void
     {
         $blueprint = new Blueprint($this->getConnection(), 'orders');
